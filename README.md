@@ -2,6 +2,8 @@
 
 A full-stack, event-driven app: users sign in, upload a document, and watch its processing status update live in the browser.
 
+**Live demo:** https://samir851hitit2020-collab.github.io/aws-doc-pipeline/
+
 **Stack:** React + TypeScript (Vite) · AWS Lambda (Node.js 22, TypeScript) · API Gateway (HTTP + WebSocket) · Amazon S3 · Amazon SQS + DLQ · Amazon DynamoDB · Amazon Cognito · CloudFront · CloudWatch · SNS · AWS SAM / CloudFormation · GitHub Actions
 
 ## Architecture
@@ -56,9 +58,20 @@ Prerequisites: Node.js 22, AWS CLI v2, an AWS profile (default name `cv-project`
 npm ci && (cd web && npm ci)
 npm test                                     # unit tests with mocked AWS SDK
 ALERT_EMAIL=you@example.com ./scripts/deploy.sh
+E2E_EMAIL=... E2E_PASSWORD=... node scripts/e2e.mjs   # end-to-end check against the deployed stack
 cd web && npm run dev                        # optional: local frontend against the deployed backend
 ./scripts/teardown.sh                        # delete everything
 ```
+
+## Hosting
+
+The frontend is published to GitHub Pages by `.github/workflows/pages.yml`. The template can also host it on private S3 + CloudFront (Origin Access Control) with `ENABLE_CLOUDFRONT=true ./scripts/deploy.sh`; this is off by default because new AWS accounts need AWS Support verification before creating CloudFront distributions.
+
+`web/.env.production` is written by the deploy script and holds only public values (API URLs and the Cognito app client ID), which end up in the browser bundle anyway.
+
+## Verified behaviour
+
+The end-to-end script (`scripts/e2e.mjs`) signs in with Cognito, checks that `/jobs` rejects requests without a token (401), opens the WebSocket, uploads a file through a pre-signed URL and waits for the pushed `PROCESSING -> COMPLETED` updates. On the deployed stack the completed status arrived about 2.5 s after upload.
 
 ## Project layout
 

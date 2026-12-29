@@ -9,6 +9,18 @@ Parameters:
   LocalDevOrigin:
     Type: String
     Default: http://localhost:5173
+  WebOrigin:
+    Type: String
+    Default: https://samir851hitit2020-collab.github.io
+    Description: Origin of the hosted frontend (GitHub Pages)
+  EnableCloudFront:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: New AWS accounts must be verified by AWS Support before CloudFront can be used
+
+Conditions:
+  UseCloudFront: !Equals [!Ref EnableCloudFront, "true"]
 
 Globals:
   Function:
@@ -62,7 +74,7 @@ Resources:
       CorsConfiguration:
         CorsRules:
           - AllowedMethods: [PUT]
-            AllowedOrigins: [!Sub "https://${WebDistribution.DomainName}", !Ref LocalDevOrigin]
+            AllowedOrigins: [!Ref WebOrigin, !Ref LocalDevOrigin, !If [UseCloudFront, !Sub "https://${WebDistribution.DomainName}", !Ref AWS::NoValue]]
             AllowedHeaders: ["*"]
             MaxAge: 3000
       NotificationConfiguration:
@@ -141,7 +153,7 @@ Resources:
               issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
               audience: [!Ref UserPoolClient]
       CorsConfiguration:
-        AllowOrigins: [!Sub "https://${WebDistribution.DomainName}", !Ref LocalDevOrigin]
+        AllowOrigins: [!Ref WebOrigin, !Ref LocalDevOrigin, !If [UseCloudFront, !Sub "https://${WebDistribution.DomainName}", !Ref AWS::NoValue]]
         AllowHeaders: [authorization, content-type]
         AllowMethods: [GET, POST, OPTIONS]
         MaxAge: 600
@@ -280,11 +292,13 @@ Resources:
   # ---------- Frontend hosting (private S3 + CloudFront OAC) ----------
   WebBucket:
     Type: AWS::S3::Bucket
+    Condition: UseCloudFront
     Properties:
       PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
 
   WebOAC:
     Type: AWS::CloudFront::OriginAccessControl
+    Condition: UseCloudFront
     Properties:
       OriginAccessControlConfig:
         Name: !Sub ${AWS::StackName}-oac
@@ -294,6 +308,7 @@ Resources:
 
   WebDistribution:
     Type: AWS::CloudFront::Distribution
+    Condition: UseCloudFront
     Properties:
       DistributionConfig:
         Enabled: true
@@ -314,6 +329,7 @@ Resources:
 
   WebBucketPolicy:
     Type: AWS::S3::BucketPolicy
+    Condition: UseCloudFront
     Properties:
       Bucket: !Ref WebBucket
       PolicyDocument:
@@ -386,8 +402,8 @@ Outputs:
   WebSocketUrl: { Value: !Sub "wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/prod" }
   UserPoolId: { Value: !Ref UserPool }
   UserPoolClientId: { Value: !Ref UserPoolClient }
-  WebBucketName: { Value: !Ref WebBucket }
-  WebDistributionId: { Value: !Ref WebDistribution }
-  WebUrl: { Value: !Sub "https://${WebDistribution.DomainName}" }
+  WebBucketName: { Condition: UseCloudFront, Value: !Ref WebBucket }
+  WebDistributionId: { Condition: UseCloudFront, Value: !Ref WebDistribution }
+  WebUrl: { Condition: UseCloudFront, Value: !Sub "https://${WebDistribution.DomainName}" }
   UploadBucketName: { Value: !Ref UploadBucket }
   DeadLetterQueueUrl: { Value: !Ref DeadLetterQueue }
