@@ -1,0 +1,26 @@
+{
+  "name": "aws-doc-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "test": "vitest run",
+    "bundle": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.1198.0",
+    "@aws-sdk/client-dynamodb": "^3.1198.0",
+    "@aws-sdk/client-s3": "^3.1198.0",
+    "@aws-sdk/lib-dynamodb": "^3.1198.0",
+    "@aws-sdk/s3-request-presigner": "^3.1198.0",
+    "aws-jwt-verify": "^5.2.1"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.166",
+    "@types/node": "^26.6.12",
+    "aws-sdk-client-mock": "^4.1.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12"
+  }
+}
